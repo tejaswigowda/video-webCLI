@@ -4,6 +4,8 @@ This is a local-first, iMovie-style web editor: your screen, camera, microphone,
 
 Loom uploads your screen recording to Loom. This editor records and processes media in your browser and does not upload it to a third-party service.
 
+**License:** GPL-3.0-only. See [LICENSE](LICENSE).
+
 ## Run locally
 
 Screen capture and the origin-private file system require a secure context: **localhost or HTTPS**.

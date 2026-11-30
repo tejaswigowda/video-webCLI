@@ -2,6 +2,7 @@
   "name": "video-webcli",
   "version": "0.2.0",
   "private": true,
+  "license": "GPL-3.0-only",
   "type": "module",
   "scripts": {
     "build": "esbuild exporter.js --bundle --format=esm --loader:.txt=text --outfile=export-bundle.js",
