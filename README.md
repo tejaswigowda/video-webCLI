@@ -40,6 +40,10 @@ The editor renders at 30 fps using the first clip's dimensions and letterboxes o
 
 The page's CSP blocks connections to third-party origins, and capture starts only after explicit user action. The Web-CLI tools run on separate origins and cannot share browser storage. Moving media to whisper or hls therefore requires downloading it and importing it in the other tool; there is no shared cross-origin working directory.
 
+## URL runs
+
+Open `#run=project` to export the current in-browser timeline as a `timeline.otio` JSON artifact through `window.__webcli_result`. The run requires at least one clip on the timeline; it does not start screen, camera, or microphone capture, and it does not upload or encode media. Unsupported operations return an explicit error. Capture, local media import, and MP4 export remain separate user actions.
+
 ## Development
 
 Install dependencies with `npm ci`, rebuild the export bundle with `npm run build`, and run the tests with `npm test`. The app uses modern browser APIs including `getDisplayMedia`, MediaRecorder, WebCodecs, OPFS where available, and IndexedDB fallback.

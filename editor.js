@@ -995,6 +995,76 @@ window.addEventListener("video-editor-settings-restored", (event) => {
 });
 
 let exportUrls = [];
+
+function parseRun() {
+  const params = new URLSearchParams(location.hash.slice(1));
+  return params.has("run") ? params.get("run") : null;
+}
+
+function publishRunResult(result) {
+  window.__webcli_result = Object.freeze(result);
+  document.body.dataset.webcliStatus = result.ok ? "done" : "error";
+  message(result.ok
+    ? "Project exported locally. No capture or media transformation was started."
+    : result.error,
+  !result.ok);
+}
+
+function publishProjectRun() {
+  const clipCount = clipsOf(timeline).length;
+  if (!clipCount) {
+    publishRunResult({
+      ok: false,
+      op: "project",
+      artifact: null,
+      error: "Video project run requires at least one clip in the timeline.",
+      meta: { tool: "video.webcli.app", captureStarted: false }
+    });
+    return;
+  }
+  const exported = structuredClone(timeline);
+  exported.metadata.webcli.sources = [...sources.values()].map(({ handle, file, url, ...record }) => record);
+  const json = JSON.stringify(exported, null, 2);
+  publishRunResult({
+    ok: true,
+    op: "project",
+    artifact: {
+      mime: "application/json",
+      name: "timeline.otio",
+      size: new TextEncoder().encode(json).length,
+      dataUrl: "data:application/json;charset=utf-8," + encodeURIComponent(json)
+    },
+    error: null,
+    meta: {
+      tool: "video.webcli.app",
+      clipCount,
+      sourceCount: sources.size,
+      captionCount: timeline.tracks.children.reduce((count, track) =>
+        count + (track.children?.filter((clip) => /caption/i.test(clip.name)).length ?? 0), 0),
+      captureStarted: false
+    }
+  });
+}
+
+async function handleUrlRun() {
+  const op = parseRun();
+  if (!op) return false;
+  if (op !== "project") {
+    publishRunResult({
+      ok: false,
+      op,
+      artifact: null,
+      error: `Unsupported Video operation: ${op}. Supported operations: project.`,
+      meta: { tool: "video.webcli.app", captureStarted: false }
+    });
+    return true;
+  }
+  document.body.dataset.webcliStatus = "running";
+  delete window.__webcli_result;
+  publishProjectRun();
+  return true;
+}
+
 elements["export-video"].addEventListener("click", async () => {
   elements["export-video"].disabled = true;
   elements["caption-mode"].disabled = true;
@@ -1025,4 +1095,8 @@ elements["export-video"].addEventListener("click", async () => {
     elements["caption-mode"].disabled = false;
   }
 });
-restoreProject().catch((error) => message(`Could not initialize the editor: ${error.message}`, true));
+restoreProject()
+  .then(() => handleUrlRun())
+  .catch((error) => message(`Could not initialize the editor: ${error.message}`, true));
+
+window.addEventListener("hashchange", () => handleUrlRun());
